@@ -1,0 +1,50 @@
+name: camofox-mcp-stack
+
+services:
+  camofox-browser:
+    image: local/camofox-browser:latest
+    restart: unless-stopped
+    environment:
+      CAMOFOX_HOST: 0.0.0.0
+      CAMOFOX_PORT: 9377
+      CAMOFOX_AUTH_MODE: disabled
+    expose:
+      - "9377"
+    volumes:
+      - camofox_profiles:/home/node/.camofox
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9377/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - camofox_net
+
+  camofox-mcp:
+    image: local/camofox-mcp:latest
+    command: ["node", "dist/http.js"]
+    restart: unless-stopped
+    environment:
+      CAMOFOX_TRANSPORT: http
+      CAMOFOX_HTTP_HOST: 0.0.0.0
+      CAMOFOX_HTTP_PORT: 8080
+      CAMOFOX_HTTP_API_KEY: ${CAMOFOX_HTTP_API_KEY:?Set CAMOFOX_HTTP_API_KEY in .env}
+      CAMOFOX_HTTP_ALLOWED_HOSTS: ${CAMOFOX_HTTP_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      CAMOFOX_URL: http://camofox-browser:9377
+      CAMOFOX_DEFAULT_USER_ID: ${CAMOFOX_DEFAULT_USER_ID:-default}
+      CAMOFOX_TIMEOUT: ${CAMOFOX_TIMEOUT:-30000}
+    depends_on:
+      camofox-browser:
+        condition: service_healthy
+    ports:
+      - "3100:8080"
+    networks:
+      - camofox_net
+
+volumes:
+  camofox_profiles:
+
+networks:
+  camofox_net:
+    driver: bridge
