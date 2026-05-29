@@ -1,3 +1,5 @@
 .env
 dist/
 vendor/camofox-browser/build-assets/
+vendor/camofox-browser/.git
+vendor/camofox-mcp/.git
